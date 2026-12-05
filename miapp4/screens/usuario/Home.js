@@ -1,7 +1,9 @@
+import React, { useState, useCallback } from 'react';
+import { View, Text, ScrollView, SafeAreaView, Pressable, StyleSheet, ActivityIndicator } from 'react-native';
+import { useRouter, useFocusEffect } from 'expo-router';
+import { obtenerSesion, obtenerUsuarios, cerrarSesion } from '../../servicios/usuarios';
 
-import React from 'react';
-import { View, Text, ScrollView, SafeAreaView, Pressable, StyleSheet } from 'react-native';
-
+// cursos de ejemplo
 const cursos = [
   {
     id: 1,
@@ -34,85 +36,236 @@ const cursos = [
 ];
 
 export default function Home() {
+
+  const router = useRouter();
+
+  const [usuario, setUsuario] = useState(null);
+  const [cargando, setCargando] = useState(true);
+
+  // consultar los datos de la cuenta
+  useFocusEffect(
+    useCallback(() => {
+
+      cargarUsuario();
+
+    }, [])
+  );
+
+  const cargarUsuario = async () => {
+
+    try {
+
+      const sesion = await obtenerSesion();
+
+      if (!sesion) {
+        router.replace('/usuario/Inicio');
+        return;
+      }
+
+      if (sesion.rol === 'administrador') {
+        router.replace('/administrador/Principal1');
+        return;
+      }
+
+      const usuarios = await obtenerUsuarios();
+
+      const cuenta = usuarios.find(
+        item => item.id === sesion.id
+      );
+
+      if (!cuenta || cuenta.estado !== 'Activo') {
+        await cerrarSesion();
+        router.replace('/usuario/Inicio');
+        return;
+      }
+
+      setUsuario({
+        nombre: cuenta.nombre,
+        correo: cuenta.correo,
+        creditos: cuenta.creditos
+      });
+
+    } catch (error) {
+
+      console.log(error);
+      router.replace('/usuario/Inicio');
+
+    } finally {
+
+      setCargando(false);
+
+    }
+  };
+
+  // cerrar la sesion actual
+  const salir = async () => {
+
+    await cerrarSesion();
+
+    router.replace('/usuario/Inicio');
+  };
+
+  if (cargando || !usuario) {
+    return (
+      <View style={styles.carga}>
+        <ActivityIndicator
+          size="large"
+          color="#4D315C"
+        />
+      </View>
+    );
+  }
+
   return (
     <SafeAreaView style={styles.container}>
+
       <ScrollView showsVerticalScrollIndicator={false}>
 
         <View style={styles.encabezado}>
+
           <View style={styles.filaSuperior}>
+
             <View>
               <Text style={styles.titulo}>KRONA</Text>
+
               <Text style={styles.subtitulo}>
                 Banco de Tiempo y Talento
               </Text>
             </View>
 
             <View style={styles.acciones}>
-              <Pressable style={styles.botonIcono}>
+
+              <Pressable
+                style={styles.botonIcono}
+                onPress={() => router.push('/usuario/Favoritos')}
+              >
                 <Text style={styles.icono}>♡</Text>
               </Pressable>
 
-              <Pressable style={styles.botonIcono}>
+              <Pressable
+                style={styles.botonIcono}
+                onPress={() => router.push('/usuario/PublicarServicio')}
+              >
                 <Text style={styles.icono}>+</Text>
               </Pressable>
+
             </View>
+
           </View>
 
           <View style={styles.creditos}>
+
             <Text style={styles.creditosEtiqueta}>
               Mis créditos disponibles
             </Text>
-            <Text style={styles.creditosNumero}>54 hrs</Text>
+
+            <Text style={styles.creditosNumero}>
+              {usuario.creditos} hrs
+            </Text>
+
           </View>
+
         </View>
 
         <View style={styles.contenido}>
 
           <View style={styles.bienvenida}>
+
             <Text style={styles.bienvenidaTitulo}>
-              ¡Bienvenido a KRONA!
+              ¡Bienvenido, {usuario.nombre}!
             </Text>
 
             <Text style={styles.bienvenidaTexto}>
               Aprende nuevas habilidades y comparte tus conocimientos.
             </Text>
+
           </View>
 
-          <Text style={styles.seccion}>Mi espacio</Text>
+          <Text style={styles.seccion}>
+            Mi espacio
+          </Text>
 
           <View style={styles.menu}>
-            <Pressable style={styles.opcion}>
-              <Text style={styles.opcionTexto}>Principal</Text>
+
+            <Pressable
+              style={styles.opcion}
+              onPress={() => router.push('/usuario/Perfil')}
+            >
+              <Text style={styles.opcionTexto}>
+                Mi perfil
+              </Text>
             </Pressable>
 
-            <Pressable style={styles.opcion}>
-              <Text style={styles.opcionTexto}>Servicios</Text>
+            <Pressable
+              style={styles.opcion}
+              onPress={() => router.push('/usuario/Cursos')}
+            >
+              <Text style={styles.opcionTexto}>
+                Cursos
+              </Text>
             </Pressable>
 
-            <Pressable style={styles.opcion}>
-              <Text style={styles.opcionTexto}>Historial</Text>
+            <Pressable
+              style={styles.opcion}
+              onPress={() => router.push('/usuario/SolicitarServicio')}
+            >
+              <Text style={styles.opcionTexto}>
+                Solicitar servicio
+              </Text>
             </Pressable>
 
-            <Pressable style={styles.opcion}>
-              <Text style={styles.opcionTexto}>Perfil</Text>
+            <Pressable
+              style={styles.opcion}
+              onPress={() => router.push('/usuario/PublicarServicio')}
+            >
+              <Text style={styles.opcionTexto}>
+                Publicar servicio
+              </Text>
             </Pressable>
+
+            <Pressable
+              style={styles.opcion}
+              onPress={() => router.push('/usuario/Recompensas')}
+            >
+              <Text style={styles.opcionTexto}>
+                Recompensas
+              </Text>
+            </Pressable>
+
+            <Pressable
+              style={styles.opcion}
+              onPress={() => router.push('/usuario/Favoritos')}
+            >
+              <Text style={styles.opcionTexto}>
+                Favoritos
+              </Text>
+            </Pressable>
+
           </View>
 
           <View style={styles.filaSeccion}>
-            <Text style={styles.seccion}>Cursos disponibles</Text>
-            <Text style={styles.verTodos}>Ver todos</Text>
+
+            <Text style={styles.seccion}>
+              Cursos disponibles
+            </Text>
+
+            <Pressable
+              onPress={() => router.push('/usuario/Cursos')}
+            >
+              <Text style={styles.verTodos}>
+                Ver todos
+              </Text>
+            </Pressable>
+
           </View>
 
           {cursos.map((curso) => (
+
             <View key={curso.id} style={styles.tarjeta}>
 
-              <View style={styles.filaCurso}>
-                <Text style={styles.nombreCurso}>
-                  {curso.nombre}
-                </Text>
-
-                <Text style={styles.corazon}>♡</Text>
-              </View>
+              <Text style={styles.nombreCurso}>
+                {curso.nombre}
+              </Text>
 
               <Text style={styles.categoria}>
                 {curso.categoria}
@@ -121,38 +274,87 @@ export default function Home() {
               <View style={styles.linea} />
 
               <View style={styles.filaDatos}>
+
                 <View>
-                  <Text style={styles.etiqueta}>Duración</Text>
-                  <Text style={styles.valor}>{curso.duracion}</Text>
+
+                  <Text style={styles.etiqueta}>
+                    Duración
+                  </Text>
+
+                  <Text style={styles.valor}>
+                    {curso.duracion}
+                  </Text>
+
                 </View>
 
                 <View>
-                  <Text style={styles.etiqueta}>Costo</Text>
+
+                  <Text style={styles.etiqueta}>
+                    Costo
+                  </Text>
+
                   <Text style={styles.valor}>
                     {curso.creditos} créditos
                   </Text>
+
                 </View>
+
               </View>
 
-              <Pressable style={styles.botonCurso}>
+              <Pressable
+                style={styles.botonCurso}
+                onPress={() => router.push({
+                  pathname: '/usuario/SolicitarServicio',
+                  params: {
+                    id: curso.id,
+                    nombre: curso.nombre,
+                    categoria: curso.categoria,
+                    duracion: curso.duracion,
+                    creditos: curso.creditos
+                  }
+                })}
+              >
+
                 <Text style={styles.botonCursoTexto}>
                   Solicitar servicio
                 </Text>
+
               </Pressable>
 
             </View>
+
           ))}
 
+          <Pressable
+            style={styles.botonSalir}
+            onPress={salir}
+          >
+            <Text style={styles.textoSalir}>
+              Cerrar sesión
+            </Text>
+          </Pressable>
+
         </View>
+
       </ScrollView>
+
     </SafeAreaView>
   );
 }
 
+// estilos de la pantalla
 const styles = StyleSheet.create({
+
   container: {
     flex: 1,
     backgroundColor: '#FFFEE4',
+  },
+
+  carga: {
+    flex: 1,
+    backgroundColor: '#FFFEE4',
+    justifyContent: 'center',
+    alignItems: 'center',
   },
 
   encabezado: {
@@ -297,21 +499,9 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
 
-  filaCurso: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-
   nombreCurso: {
-    flex: 1,
     fontSize: 15,
     fontWeight: 'bold',
-    color: '#4D315C',
-  },
-
-  corazon: {
-    fontSize: 25,
     color: '#4D315C',
   },
 
@@ -357,4 +547,20 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     color: '#FFFFFF',
   },
+
+  botonSalir: {
+    borderWidth: 1.5,
+    borderColor: '#4D315C',
+    borderRadius: 25,
+    padding: 13,
+    alignItems: 'center',
+    marginTop: 15,
+  },
+
+  textoSalir: {
+    color: '#4D315C',
+    fontWeight: 'bold',
+    fontSize: 13,
+  },
+
 });

@@ -1,14 +1,85 @@
-import React from 'react';
-import { View, Text, TextInput, Pressable, ScrollView, KeyboardAvoidingView, SafeAreaView, StyleSheet, Platform, Image } from 'react-native';
+import React, { useState } from 'react';
+import { View, Text, TextInput, Pressable, ScrollView, KeyboardAvoidingView, SafeAreaView, StyleSheet, Platform, Image, Alert, ActivityIndicator } from 'react-native';
+import { useRouter } from 'expo-router';
+import { iniciarSesion as validarUsuario, guardarSesion } from '../../servicios/usuarios';
 
-// Pantalla de inicio de sesión
 export default function Inicio() {
+
+  const router = useRouter();
+
+  const [correo, setCorreo] = useState('');
+  const [contrasena, setContrasena] = useState('');
+  const [cargando, setCargando] = useState(false);
+
+  // mostrar mensajes en celular y web
+  const mostrarMensaje = (mensaje) => {
+
+    if (Platform.OS === 'web') {
+      window.alert(mensaje);
+    } else {
+      Alert.alert('KRONA', mensaje);
+    }
+  };
+
+  // validar el inicio de sesion
+  const iniciarSesion = async () => {
+
+    const email = correo.trim().toLowerCase();
+
+    if (!email || !contrasena) {
+
+      mostrarMensaje('Completa todos los campos');
+      return;
+    }
+
+    setCargando(true);
+
+    try {
+
+      const usuario = await validarUsuario(
+        email,
+        contrasena
+      );
+
+      if (!usuario) {
+
+        mostrarMensaje('Correo o contraseña incorrectos');
+        return;
+      }
+
+      // guardar los datos de la cuenta
+      await guardarSesion(usuario);
+
+      // navegar dependiendo del rol
+      if (usuario.rol === 'administrador') {
+
+        router.replace('/administrador/Principal1');
+
+      } else {
+
+        router.replace('/usuario/Home');
+
+      }
+
+    } catch (error) {
+
+      mostrarMensaje('Error al iniciar sesión');
+
+    } finally {
+
+      setCargando(false);
+
+    }
+  };
+
   return (
     <SafeAreaView style={styles.container}>
+
       <KeyboardAvoidingView
         style={styles.container}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
+
         <ScrollView
           contentContainerStyle={styles.contenido}
           keyboardShouldPersistTaps="handled"
@@ -16,55 +87,105 @@ export default function Inicio() {
         >
 
           <View style={styles.encabezado}>
+
             <Image
               source={require('../../assets/logo_krona.jpeg')}
               style={styles.logo}
               resizeMode="contain"
             />
+
           </View>
 
           <View style={styles.formulario}>
+
             <View style={styles.grupo}>
-              <Text
+
+              <TextInput
                 style={styles.input}
                 placeholder="Correo electrónico"
                 placeholderTextColor="#888888"
                 keyboardType="email-address"
                 autoCapitalize="none"
+                autoCorrect={false}
+                value={correo}
+                onChangeText={setCorreo}
               />
-              <Text style={styles.etiqueta}>Correo</Text>
+
+              <Text style={styles.etiqueta}>
+                Correo
+              </Text>
+
             </View>
 
             <View style={styles.grupo}>
-              <Text
+
+              <TextInput
                 style={styles.input}
                 placeholder="Contraseña"
                 placeholderTextColor="#888888"
                 secureTextEntry
+                autoCapitalize="none"
+                value={contrasena}
+                onChangeText={setContrasena}
               />
-              <Text style={styles.etiqueta}>Contraseña</Text>
+
+              <Text style={styles.etiqueta}>
+                Contraseña
+              </Text>
+
             </View>
 
-            <Pressable style={styles.boton}>
-              <Text style={styles.textoBoton}>Iniciar sesión</Text>
+            <Pressable
+              style={styles.boton}
+              onPress={iniciarSesion}
+              disabled={cargando}
+            >
+
+              {cargando ? (
+
+                <ActivityIndicator color="#FFFFFF" />
+
+              ) : (
+
+                <Text style={styles.textoBoton}>
+                  Iniciar sesión
+                </Text>
+
+              )}
+
             </Pressable>
+
           </View>
 
           <View style={styles.registro}>
-            <Text style={styles.textoRegistro}>¿Eres nuevo? </Text>
-            <Pressable>
-              <Text style={styles.enlace}>Regístrate</Text>
+
+            <Text style={styles.textoRegistro}>
+              ¿Eres nuevo?
+            </Text>
+
+            <Pressable
+              onPress={() => router.push('/usuario/Registro')}
+            >
+
+              <Text style={styles.enlace}>
+                Regístrate
+              </Text>
+
             </Pressable>
+
           </View>
 
         </ScrollView>
+
       </KeyboardAvoidingView>
+
     </SafeAreaView>
   );
 }
 
-// Estilos
+// estilos de la pantalla
 const styles = StyleSheet.create({
+
   container: {
     flex: 1,
     backgroundColor: '#FFFEE4',
@@ -123,6 +244,7 @@ const styles = StyleSheet.create({
     paddingVertical: 11,
     borderRadius: 25,
     alignItems: 'center',
+    minWidth: 140,
   },
 
   textoBoton: {
@@ -135,16 +257,19 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
+    gap: 5,
   },
 
   textoRegistro: {
-    fontSize: 17,
-    color: '#222222',
+    fontSize: 13,
+    color: '#4D315C',
   },
 
   enlace: {
-    fontSize: 17,
+    fontSize: 13,
+    fontWeight: 'bold',
     color: '#4D315C',
     textDecorationLine: 'underline',
   },
+
 });

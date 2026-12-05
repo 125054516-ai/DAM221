@@ -19,7 +19,7 @@ export default function Principal2() {
         </Text>
       </View>
 
-      <View style={styles.principal}>
+      <View style={styles.principal}> 
 
         <View style={styles.lateral}>
           <Text style={styles.menuTitulo}>MENÚ</Text>
